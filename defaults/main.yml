@@ -1,19 +1,45 @@
 ---
+# Where the role writes filebeat.yml and conf.d/. Must match the paths the
+# filebeat container mounts; honeynet/ansible-role-tpotce passes its own
+# `filebeat_path` in, so this stays a default rather than a role var.
+filebeat_path: "/opt/filebeat/etc"
+
 logstash_servers: "127.0.0.1:5044"
+
+# Mirrors the input section of upstream's
+# docker/elk/logstash/dist/logstash.conf for T-Pot 24.04. Each entry must have
+# a matching files/conf.d/<name>.yml.
 honeypot_list:
-  - ciscoasa
   - adbhoney
+  - beelzebub
+  - ciscoasa
+  - citrixhoneypot
   - conpot
   - cowrie
+  - ddospot
+  - dicompot
   - dionaea
-  - honeypy
+  - elasticpot
+  - endlessh
+  - fatt
+  - galah
   - glutton
+  - go-pot
+  - h0neytr4p
+  - hellpot
   - heralding
+  - honeyaml
+  - honeypots
+  - honeytrap
+  - ipphoney
+  - log4pot
   - mailoney
   - medpot
+  - miniprint
   - p0f
-  - rdpy
+  - rdphoneypot
+  - redishoneypot
+  - sentrypeer
   - suricata
   - tanner
-  - fatt
-  - log4pot
+  - wordpot

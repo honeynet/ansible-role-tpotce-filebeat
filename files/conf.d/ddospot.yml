@@ -1,0 +1,16 @@
+---
+# Ddospot -- upstream input: /data/ddospot/log/*.log
+- type: filestream
+  id: ddospot
+  paths:
+    - /data/ddospot/log/*.log
+  prospector.scanner.check_interval: 5s
+  fields_under_root: true
+  encoding: utf-8
+  ignore_older: 3h
+  tags: ["ddospot"]
+  fields:
+    t-pot_ip_ext: ${MY_EXTIP}
+    t-pot_ip_int: ${MY_INTIP}
+    t-pot_hostname: ${MY_HOSTNAME}
+    type: Ddospot

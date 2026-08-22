@@ -3,13 +3,13 @@
   hosts: all
   become: true
   vars:
-    # A subset rather than the whole list: enough to prove the loop and the
-    # conf.d layout without copying every input on every test run.
+    # A subset that exercises the interesting shapes: a plain JSON log, a glob
+    # path, a CSV input and a plain-text input.
     honeypot_list:
       - cowrie
-      - dionaea
+      - ddospot
+      - endlessh
       - heralding
-      - p0f
       - suricata
     logstash_servers: "logstash.example.org:5044"
   roles:

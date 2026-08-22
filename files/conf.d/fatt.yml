@@ -1,8 +1,10 @@
 ---
-- type: log
+# Fatt -- upstream input: /data/fatt/log/fatt.log
+- type: filestream
+  id: fatt
   paths:
     - /data/fatt/log/fatt.log
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

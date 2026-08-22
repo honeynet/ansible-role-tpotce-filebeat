@@ -1,8 +1,10 @@
 ---
-- type: log
+# Log4pot -- upstream input: /data/log4pot/log/log4pot.log
+- type: filestream
+  id: log4pot
   paths:
     - /data/log4pot/log/log4pot.log
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

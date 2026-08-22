@@ -1,8 +1,10 @@
 ---
-- type: log
+# Honeytrap -- upstream input: /data/honeytrap/log/attackers.json
+- type: filestream
+  id: honeytrap
   paths:
     - /data/honeytrap/log/attackers.json
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

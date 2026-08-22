@@ -1,0 +1,16 @@
+---
+# Miniprint -- upstream input: /data/miniprint/log/miniprint.json
+- type: filestream
+  id: miniprint
+  paths:
+    - /data/miniprint/log/miniprint.json
+  prospector.scanner.check_interval: 5s
+  fields_under_root: true
+  encoding: utf-8
+  ignore_older: 3h
+  tags: ["miniprint"]
+  fields:
+    t-pot_ip_ext: ${MY_EXTIP}
+    t-pot_ip_int: ${MY_INTIP}
+    t-pot_hostname: ${MY_HOSTNAME}
+    type: Miniprint

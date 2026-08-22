@@ -1,6 +1,4 @@
 ---
-filebeat_path: "/opt/filebeat/etc"
-
 output_conf:
   output:
     logstash:

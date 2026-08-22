@@ -3,8 +3,33 @@ galaxy_info:
   role_name: tpotce_filebeat
   namespace: honeynet
   author: honeynet
-  description: Ship T-Pot honeypot logs to Logstash with Filebeat.
+  description: >-
+    Ship T-Pot honeypot logs with Filebeat, to Logstash or to Kafka. Inputs
+    mirror the input section of upstream telekom-security/tpotce.
   license: GPL-3.0-or-later
   min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Fedora
+      versions:
+        - all
+    - name: EL
+      versions:
+        - "9"
+        - "10"
+  galaxy_tags:
+    - honeypot
+    - tpot
+    - filebeat
+    - kafka
+    - logging
+    - monitoring
 
 dependencies: []

@@ -1,8 +1,10 @@
 ---
-- type: log
+# Dicompot -- upstream input: /data/dicompot/log/dicompot.log
+- type: filestream
+  id: dicompot
   paths:
     - /data/dicompot/log/dicompot.log
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

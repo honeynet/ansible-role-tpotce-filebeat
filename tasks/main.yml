@@ -1,4 +1,15 @@
 ---
+- name: Fail on honeypots that have no input definition
+  ansible.builtin.assert:
+    that: unknown | length == 0
+    fail_msg: >-
+      honeypot_list contains entries with no files/conf.d/<name>.yml: {{ unknown }}
+    quiet: true
+  vars:
+    available: "{{ lookup('ansible.builtin.fileglob', role_path ~ '/files/conf.d/*.yml', wantlist=True)
+                   | map('basename') | map('regex_replace', '\\.yml$', '') | list }}"
+    unknown: "{{ honeypot_list | difference(available) }}"
+
 - name: Make configuration directory
   ansible.builtin.file:
     path: "{{ filebeat_path }}/conf.d"
@@ -11,10 +22,26 @@
     dest: "{{ filebeat_path }}/filebeat.yml"
     mode: "0644"
 
-- name: Copy over Filebeat honeypot configuration files
+- name: Copy over Filebeat honeypot input files
   ansible.builtin.copy:
     src: "conf.d/{{ item }}.yml"
     dest: "{{ filebeat_path }}/conf.d/{{ item }}.yml"
     mode: "0644"
   loop: "{{ honeypot_list }}"
-  when: item != 'filebeat'
+
+# A conf.d file left behind by a previous run keeps shipping its honeypot,
+# because filebeat globs the directory rather than reading honeypot_list.
+- name: Find input files that are no longer selected
+  ansible.builtin.find:
+    paths: "{{ filebeat_path }}/conf.d"
+    patterns: "*.yml"
+  register: filebeat_present_inputs
+
+- name: Remove input files for deselected honeypots
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ filebeat_present_inputs.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: (item.path | basename | splitext | first) not in honeypot_list

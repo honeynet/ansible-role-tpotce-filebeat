@@ -4,14 +4,12 @@
   become: true
   gather_facts: false
   vars:
-    # The verify playbook does not include the role, so its vars are not in
-    # scope here; restate the path the role writes to.
     filebeat_path: /opt/filebeat/etc
     expected_honeypots:
       - cowrie
-      - dionaea
+      - ddospot
+      - endlessh
       - heralding
-      - p0f
       - suricata
 
   tasks:
@@ -23,20 +21,20 @@
 
     - name: Parse the generated filebeat.yml
       ansible.builtin.set_fact:
-        rendered: "{{ filebeat_raw.content | b64decode | from_yaml }}"
+        filebeat_conf: "{{ filebeat_raw.content | b64decode | from_yaml }}"
 
     - name: The configuration is valid YAML with an input reload stanza
       ansible.builtin.assert:
         that:
-          - rendered['filebeat.config.inputs'].enabled | bool
-          - rendered['filebeat.config.inputs']['reload.enabled'] | bool
+          - filebeat_conf['filebeat.config.inputs'].enabled | bool
+          - filebeat_conf['filebeat.config.inputs']['reload.enabled'] | bool
         fail_msg: "filebeat.config.inputs was not rendered"
 
     - name: The logstash output is configured
       ansible.builtin.assert:
         that:
-          - rendered.output.logstash.enabled | bool
-          - "'logstash.example.org:5044' in rendered.output.logstash.hosts"
+          - filebeat_conf.output.logstash.enabled | bool
+          - "'logstash.example.org:5044' in filebeat_conf.output.logstash.hosts"
         fail_msg: "output.logstash is missing or incomplete"
 
     - name: Exactly the selected honeypot inputs exist
@@ -60,19 +58,30 @@
       register: input_files
       loop: "{{ expected_honeypots }}"
 
-    - name: Each input is a single input tagged with its honeypot
+    - name: Each input is a filestream input tagged with its honeypot
       ansible.builtin.assert:
         that:
           - parsed | length == 1
-          - parsed[0].paths | length > 0
+          - parsed[0].type == 'filestream'
+          - parsed[0].id == item.item
           - item.item in parsed[0].tags
           - parsed[0]['fields_under_root'] | bool
           - parsed[0].fields.type is defined
         fail_msg: >-
-          {{ item.item }}.yml is not a well formed filebeat input:
+          {{ item.item }}.yml is not a well formed filestream input:
           {{ parsed }}
       loop: "{{ input_files.results }}"
       loop_control:
         label: "{{ item.item }}"
       vars:
         parsed: "{{ item.content | b64decode | from_yaml }}"
+
+    # `type: log` was removed in filebeat 9.0, which is the version the
+    # honeynet/filebeat image now tracks.
+    - name: No input uses the removed `log` input type
+      ansible.builtin.assert:
+        that: (item.content | b64decode | from_yaml)[0].type != 'log'
+        fail_msg: "{{ item.item }}.yml uses the `log` input, removed in filebeat 9.0"
+      loop: "{{ input_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
