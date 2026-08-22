@@ -1,6 +1,13 @@
+---
+# The role writes configuration for a container that is started elsewhere, so
+# a few checks aimed at service-managing roles do not apply.
 skip_list:
-  - 701
-  - 703
-  - 305
-  - 601
-  - 306
+  # conf.d files are data for filebeat, not Ansible content.
+  - yaml[octal-values]
+
+exclude_paths:
+  - .github/
+  - molecule/
+  # Filebeat input definitions. They are YAML documents consumed by filebeat,
+  # not Ansible tasks, and use ${VAR} placeholders ansible-lint cannot resolve.
+  - files/conf.d/

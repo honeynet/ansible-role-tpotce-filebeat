@@ -1,0 +1,78 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    # The verify playbook does not include the role, so its vars are not in
+    # scope here; restate the path the role writes to.
+    filebeat_path: /opt/filebeat/etc
+    expected_honeypots:
+      - cowrie
+      - dionaea
+      - heralding
+      - p0f
+      - suricata
+
+  tasks:
+
+    - name: Read the generated filebeat.yml
+      ansible.builtin.slurp:
+        src: "{{ filebeat_path }}/filebeat.yml"
+      register: filebeat_raw
+
+    - name: Parse the generated filebeat.yml
+      ansible.builtin.set_fact:
+        rendered: "{{ filebeat_raw.content | b64decode | from_yaml }}"
+
+    - name: The configuration is valid YAML with an input reload stanza
+      ansible.builtin.assert:
+        that:
+          - rendered['filebeat.config.inputs'].enabled | bool
+          - rendered['filebeat.config.inputs']['reload.enabled'] | bool
+        fail_msg: "filebeat.config.inputs was not rendered"
+
+    - name: The logstash output is configured
+      ansible.builtin.assert:
+        that:
+          - rendered.output.logstash.enabled | bool
+          - "'logstash.example.org:5044' in rendered.output.logstash.hosts"
+        fail_msg: "output.logstash is missing or incomplete"
+
+    - name: Exactly the selected honeypot inputs exist
+      ansible.builtin.find:
+        paths: "{{ filebeat_path }}/conf.d"
+        patterns: "*.yml"
+      register: written_inputs
+
+    - name: Assert the conf.d directory matches honeypot_list
+      ansible.builtin.assert:
+        that: found | sort == expected_honeypots | sort
+        fail_msg: "conf.d holds {{ found }}, expected {{ expected_honeypots }}"
+      vars:
+        found: >-
+          {{ written_inputs.files | map(attribute='path') | map('basename')
+             | map('regex_replace', '\.yml$', '') | list }}
+
+    - name: Read every rendered input file
+      ansible.builtin.slurp:
+        src: "{{ filebeat_path }}/conf.d/{{ item }}.yml"
+      register: input_files
+      loop: "{{ expected_honeypots }}"
+
+    - name: Each input is a single input tagged with its honeypot
+      ansible.builtin.assert:
+        that:
+          - parsed | length == 1
+          - parsed[0].paths | length > 0
+          - item.item in parsed[0].tags
+          - parsed[0]['fields_under_root'] | bool
+          - parsed[0].fields.type is defined
+        fail_msg: >-
+          {{ item.item }}.yml is not a well formed filebeat input:
+          {{ parsed }}
+      loop: "{{ input_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      vars:
+        parsed: "{{ item.content | b64decode | from_yaml }}"

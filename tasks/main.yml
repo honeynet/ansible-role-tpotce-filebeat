@@ -1,17 +1,20 @@
 ---
-- name: Make configuration directory file
-  file:
+- name: Make configuration directory
+  ansible.builtin.file:
     path: "{{ filebeat_path }}/conf.d"
     state: directory
+    mode: "0755"
 
 - name: Generate Filebeat configuration
-  template:
+  ansible.builtin.template:
     src: filebeat.yml.j2
     dest: "{{ filebeat_path }}/filebeat.yml"
+    mode: "0644"
 
 - name: Copy over Filebeat honeypot configuration files
-  copy:
+  ansible.builtin.copy:
     src: "conf.d/{{ item }}.yml"
     dest: "{{ filebeat_path }}/conf.d/{{ item }}.yml"
+    mode: "0644"
   loop: "{{ honeypot_list }}"
   when: item != 'filebeat'
