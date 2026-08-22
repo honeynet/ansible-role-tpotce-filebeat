@@ -1,5 +1,16 @@
 ---
 - name: Converge
   hosts: all
+  become: true
+  vars:
+    # A subset rather than the whole list: enough to prove the loop and the
+    # conf.d layout without copying every input on every test run.
+    honeypot_list:
+      - cowrie
+      - dionaea
+      - heralding
+      - p0f
+      - suricata
+    logstash_servers: "logstash.example.org:5044"
   roles:
     - role: ansible-role-tpotce-filebeat

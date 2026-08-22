@@ -1,38 +1,50 @@
 ---
+# Renders the role's configuration and checks the result, which is all this
+# role does: it writes filebeat.yml and a conf.d file per honeypot. Filebeat
+# itself runs in a container started by honeynet/ansible-role-tpotce, so
+# nothing here needs a running filebeat.
 dependency:
   name: galaxy
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/requirements.yml
 driver:
   name: docker
-lint: |
-  yamllint .
-  ansible-lint
 platforms:
-  - name: instance
-    image: "geerlingguy/docker-debian10-ansible:latest"
-    command: /lib/systemd/systemd
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    privileged: true
+  - name: "filebeat-${MOLECULE_DISTRO_TAG:-debian13}"
+    image: "geerlingguy/docker-${MOLECULE_DISTRO:-debian13}-ansible:latest"
     pre_build_image: true
+    command: ${MOLECULE_DOCKER_COMMAND:-""}
+    cgroupns_mode: host
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
 provisioner:
   name: ansible
+  # Makes the role resolvable by directory name from converge.yml, whatever
+  # the checkout layout is.
+  env:
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
+  config_options:
+    defaults:
+      callbacks_enabled: profile_tasks
   inventory:
     host_vars:
-      instance:
+      "filebeat-${MOLECULE_DISTRO_TAG:-debian13}":
         ansible_python_interpreter: /usr/bin/python3
+        # converge.yml keeps `become: true`, the way a consumer runs the role.
+        # Inside the container the connection is already root, so the sudo hop
+        # is pure overhead -- and on the rockylinux9 image it fails outright
+        # with "sudo: PAM account management error".
+        ansible_become: false
 verifier:
-  name: testinfra
+  name: ansible
 scenario:
-  name: default
   test_sequence:
-    - lint
     - destroy
-    # - dependency
+    - dependency
     - syntax
     - create
-    - prepare
     - converge
     - idempotence
-    # - side_effect
-    # - verify
+    - verify
     - destroy

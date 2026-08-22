@@ -1,3 +1,10 @@
 ---
 galaxy_info:
-  role_name: tpotce-tilebeat
+  role_name: tpotce_filebeat
+  namespace: honeynet
+  author: honeynet
+  description: Ship T-Pot honeypot logs to Logstash with Filebeat.
+  license: GPL-3.0-or-later
+  min_ansible_version: "2.15"
+
+dependencies: []

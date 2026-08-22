@@ -1,0 +1,6 @@
+---
+collections:
+  # Test only: the molecule docker driver drives
+  # community.docker.docker_container in its create/destroy playbooks, so the
+  # default scenario cannot create a container without it.
+  - name: community.docker
