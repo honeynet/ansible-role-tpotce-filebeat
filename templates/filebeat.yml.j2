@@ -1,5 +1,78 @@
-{{ filebeat_conf | to_nice_yaml }}
+#jinja2: trim_blocks: True, lstrip_blocks: True
+# {{ ansible_managed }}
+#
+# Managed by honeynet/ansible-role-tpotce-filebeat. Local edits are lost on the
+# next run of the role.
 
-{{ output_conf | to_nice_yaml }}
+##############################################################################
+# Inputs
+##############################################################################
+# One file per honeypot, written from files/conf.d/ by the role. Reloaded
+# without restarting filebeat so adding a honeypot does not interrupt shipping.
+filebeat.config.inputs:
+  enabled: true
+  path: ${path.config}/conf.d/*.yml
+  reload.enabled: true
+  reload.period: 5s
 
-{{ logging_conf | to_nice_yaml }}
+##############################################################################
+# Output
+##############################################################################
+{% if filebeat_output == 'logstash' %}
+output.logstash:
+  enabled: true
+  hosts:
+{% for host in filebeat_logstash_hosts %}
+    - "{{ host }}"
+{% endfor %}
+  loadbalance: {{ filebeat_logstash_loadbalance | bool | lower }}
+  compression_level: {{ filebeat_logstash_compression_level }}
+{% elif filebeat_output == 'kafka' %}
+output.kafka:
+  enabled: true
+  hosts:
+{% for host in filebeat_kafka_hosts %}
+    - "{{ host }}"
+{% endfor %}
+  version: "{{ filebeat_kafka_version }}"
+  client_id: "{{ filebeat_kafka_client_id }}"
+  # One topic per honeypot, selected by the tag each conf.d input sets.
+  # `topic` is the fallback for events matching none of the rules.
+  topic: "{{ filebeat_kafka_topic_fallback }}"
+  topics:
+{% for honeypot in honeypot_list %}
+    - topic: "{{ filebeat_kafka_topic_prefix }}{{ honeypot }}"
+      when.contains:
+        tags: "{{ honeypot }}"
+{% endfor %}
+  partition.{{ filebeat_kafka_partition_strategy }}:
+    reachable_only: true
+  required_acks: {{ filebeat_kafka_required_acks }}
+  compression: {{ filebeat_kafka_compression }}
+  max_message_bytes: {{ filebeat_kafka_max_message_bytes }}
+{% if filebeat_kafka_username | length > 0 %}
+  username: "{{ filebeat_kafka_username }}"
+  password: "{{ filebeat_kafka_password }}"
+  sasl.mechanism: "{{ filebeat_kafka_sasl_mechanism }}"
+{% endif %}
+{% if filebeat_kafka_ssl_enabled | bool %}
+  ssl.enabled: true
+{% if filebeat_kafka_ssl_certificate_authorities | length > 0 %}
+  ssl.certificate_authorities:
+{% for ca in filebeat_kafka_ssl_certificate_authorities %}
+    - "{{ ca }}"
+{% endfor %}
+{% endif %}
+{% endif %}
+{% endif %}
+
+##############################################################################
+# Logging
+##############################################################################
+logging:
+  level: info
+  to_files: true
+  files:
+    path: ${path.config}/logs/
+    name: filebeat.log
+    keepfiles: 7

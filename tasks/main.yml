@@ -1,4 +1,20 @@
 ---
+- name: Validate the requested output transport
+  ansible.builtin.assert:
+    that: filebeat_output in ['logstash', 'kafka']
+    fail_msg: >-
+      filebeat_output must be 'logstash' or 'kafka', got '{{ filebeat_output }}'.
+    quiet: true
+
+- name: Require broker addresses when shipping to Kafka
+  ansible.builtin.assert:
+    that: filebeat_kafka_hosts | length > 0
+    fail_msg: >-
+      filebeat_output is 'kafka' but filebeat_kafka_hosts is empty. Set it to
+      the broker list, e.g. ["kafka1:9092"].
+    quiet: true
+  when: filebeat_output == 'kafka'
+
 - name: Fail on honeypots that have no input definition
   ansible.builtin.assert:
     that: unknown | length == 0

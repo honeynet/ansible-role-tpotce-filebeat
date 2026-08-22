@@ -4,8 +4,55 @@
 # `filebeat_path` in, so this stays a default rather than a role var.
 filebeat_path: "/opt/filebeat/etc"
 
-logstash_servers: "127.0.0.1:5044"
+# Where filebeat ships events. Exactly one transport is active at a time:
+#   logstash -- the beats protocol (the historical default)
+#   kafka    -- one topic per honeypot, see filebeat_kafka_topic_prefix
+filebeat_output: logstash
 
+##############################################################################
+# Logstash transport
+##############################################################################
+# Accepts either a single "host:port" string or a list of them.
+logstash_servers: "127.0.0.1:5044"
+filebeat_logstash_loadbalance: true
+filebeat_logstash_compression_level: 3
+
+##############################################################################
+# Kafka transport
+##############################################################################
+# Broker list, e.g. ["kafka1:9092", "kafka2:9092"]. Required when
+# filebeat_output is 'kafka'.
+filebeat_kafka_hosts: []
+
+# Events are routed to one topic per honeypot, named <prefix><honeypot>, so
+# cowrie lands in tpot-cowrie. The Logstash role subscribes to the matching
+# "<prefix>.*" pattern.
+filebeat_kafka_topic_prefix: "tpot-"
+
+# Topic for events that carry none of the honeypot tags. Without a fallback
+# filebeat drops such events, which would hide a misconfigured conf.d file.
+filebeat_kafka_topic_fallback: "tpot-unrouted"
+
+# Oldest broker in the cluster. Filebeat negotiates down to this.
+filebeat_kafka_version: "2.6.0"
+filebeat_kafka_client_id: filebeat
+filebeat_kafka_required_acks: 1
+filebeat_kafka_compression: gzip
+filebeat_kafka_max_message_bytes: 1000000
+filebeat_kafka_partition_strategy: hash
+
+# Optional SASL. Leave the username empty to publish unauthenticated.
+filebeat_kafka_username: ""
+filebeat_kafka_password: ""
+filebeat_kafka_sasl_mechanism: "SCRAM-SHA-512"
+
+# Optional TLS to the brokers.
+filebeat_kafka_ssl_enabled: false
+filebeat_kafka_ssl_certificate_authorities: []
+
+##############################################################################
+# Honeypots to ship
+##############################################################################
 # Mirrors the input section of upstream's
 # docker/elk/logstash/dist/logstash.conf for T-Pot 24.04. Each entry must have
 # a matching files/conf.d/<name>.yml.

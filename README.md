@@ -10,7 +10,8 @@ This role writes configuration only. It does not install or run Filebeat.
 
 ## What it configures
 
-- `{{ filebeat_path }}/filebeat.yml` — the main configuration.
+- `{{ filebeat_path }}/filebeat.yml` — the main configuration, including the
+  output transport.
 - `{{ filebeat_path }}/conf.d/<honeypot>.yml` — one input per entry in
   `honeypot_list`. Files for honeypots no longer selected are removed, because
   Filebeat globs the directory rather than reading `honeypot_list`.
@@ -35,22 +36,94 @@ the Elasticsearch version pinned by upstream T-Pot.
 
 ## Role variables
 
+### Transport
+
+Exactly one output transport is active, selected by `filebeat_output`:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `filebeat_output` | `logstash` | `logstash` or `kafka`. |
+
+#### `logstash`
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `logstash_servers` | `127.0.0.1:5044` | A `host:port` string or a list of them. |
+| `filebeat_logstash_loadbalance` | `true` | Spread events across all hosts. |
+| `filebeat_logstash_compression_level` | `3` | gzip level, 0–9. |
+
+#### `kafka`
+
+Events are routed to **one topic per honeypot**, named
+`<filebeat_kafka_topic_prefix><honeypot>` — `cowrie` lands in `tpot-cowrie`.
+Routing keys off the tag each input sets, so it stays in step with
+`honeypot_list` automatically.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `filebeat_kafka_hosts` | `[]` | Broker list. Required for this transport. |
+| `filebeat_kafka_topic_prefix` | `tpot-` | Prefix for the per-honeypot topics. |
+| `filebeat_kafka_topic_fallback` | `tpot-unrouted` | Catches events matching no honeypot tag, which would otherwise be dropped silently. |
+| `filebeat_kafka_version` | `2.6.0` | Oldest broker in the cluster. |
+| `filebeat_kafka_required_acks` | `1` | `0` none, `1` leader, `-1` all replicas. |
+| `filebeat_kafka_compression` | `gzip` | `none`, `snappy`, `lz4` or `gzip`. |
+| `filebeat_kafka_partition_strategy` | `hash` | `random`, `round_robin` or `hash`. |
+| `filebeat_kafka_max_message_bytes` | `1000000` | Must not exceed the broker's `message.max.bytes`. |
+| `filebeat_kafka_username` / `_password` | `""` | Set the username to enable SASL. |
+| `filebeat_kafka_sasl_mechanism` | `SCRAM-SHA-512` | Ignored unless a username is set. |
+| `filebeat_kafka_ssl_enabled` | `false` | TLS to the brokers. |
+| `filebeat_kafka_ssl_certificate_authorities` | `[]` | CA bundles for the above. |
+
+### Everything else
+
 | Variable | Default | Description |
 | --- | --- | --- |
 | `filebeat_path` | `/opt/filebeat/etc` | Where the configuration is written. Must match what the container mounts. |
-| `logstash_servers` | `127.0.0.1:5044` | Where events are shipped. |
 | `honeypot_list` | all 34 upstream sources | Honeypots to ship. Each entry needs a matching `files/conf.d/<name>.yml`; the role fails early if one is missing. |
 
 ## Example
+
+Shipping a subset to a pair of Logstash hosts:
 
 ```yaml
 - hosts: sensors
   roles:
     - role: ansible-role-tpotce-filebeat
       vars:
-        logstash_servers: "logstash.example.org:5044"
+        logstash_servers:
+          - "logstash1.example.org:5044"
+          - "logstash2.example.org:5044"
         honeypot_list: [cowrie, dionaea, heralding, suricata]
 ```
+
+Shipping everything to Kafka over TLS:
+
+```yaml
+- hosts: sensors
+  roles:
+    - role: ansible-role-tpotce-filebeat
+      vars:
+        filebeat_output: kafka
+        filebeat_kafka_hosts: ["kafka1.example.org:9093", "kafka2.example.org:9093"]
+        filebeat_kafka_ssl_enabled: true
+        filebeat_kafka_ssl_certificate_authorities: [/etc/pki/tls/certs/kafka-ca.crt]
+        filebeat_kafka_username: honeynet
+        filebeat_kafka_password: "{{ vault_kafka_password }}"
+```
+
+## Testing
+
+```bash
+pip3 install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
+
+molecule test              # logstash transport
+molecule test -s kafka     # kafka transport
+```
+
+Both scenarios render the configuration into a container and assert on the
+result; neither starts Filebeat. Set `MOLECULE_DISTRO` to test another
+platform, e.g. `MOLECULE_DISTRO=rockylinux9`.
 
 ## Special Thanks
 
