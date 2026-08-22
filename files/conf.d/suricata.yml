@@ -1,8 +1,10 @@
 ---
-- type: log
+# Suricata -- upstream input: /data/suricata/log/eve.json
+- type: filestream
+  id: suricata
   paths:
     - /data/suricata/log/eve.json
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

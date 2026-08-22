@@ -1,8 +1,10 @@
 ---
-- type: log
+# P0f -- upstream input: /data/p0f/log/p0f.json
+- type: filestream
+  id: p0f
   paths:
     - /data/p0f/log/p0f.json
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

@@ -1,0 +1,16 @@
+---
+# Hellpot -- upstream input: /data/hellpot/log/hellpot.log
+- type: filestream
+  id: hellpot
+  paths:
+    - /data/hellpot/log/hellpot.log
+  prospector.scanner.check_interval: 5s
+  fields_under_root: true
+  encoding: utf-8
+  ignore_older: 3h
+  tags: ["hellpot"]
+  fields:
+    t-pot_ip_ext: ${MY_EXTIP}
+    t-pot_ip_int: ${MY_INTIP}
+    t-pot_hostname: ${MY_HOSTNAME}
+    type: Hellpot

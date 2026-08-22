@@ -1,8 +1,10 @@
 ---
-- type: log
+# Medpot -- upstream input: /data/medpot/log/medpot.log
+- type: filestream
+  id: medpot
   paths:
     - /data/medpot/log/medpot.log
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

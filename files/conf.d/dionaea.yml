@@ -1,8 +1,10 @@
 ---
-- type: log
+# Dionaea -- upstream input: /data/dionaea/log/dionaea.json
+- type: filestream
+  id: dionaea
   paths:
     - /data/dionaea/log/dionaea.json
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

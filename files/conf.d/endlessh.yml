@@ -1,0 +1,16 @@
+---
+# Endlessh -- upstream input: /data/endlessh/log/endlessh.log
+- type: filestream
+  id: endlessh
+  paths:
+    - /data/endlessh/log/endlessh.log
+  prospector.scanner.check_interval: 5s
+  fields_under_root: true
+  encoding: utf-8
+  ignore_older: 3h
+  tags: ["endlessh"]
+  fields:
+    t-pot_ip_ext: ${MY_EXTIP}
+    t-pot_ip_int: ${MY_INTIP}
+    t-pot_hostname: ${MY_HOSTNAME}
+    type: Endlessh

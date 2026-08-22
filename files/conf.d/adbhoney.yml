@@ -1,8 +1,10 @@
 ---
-- type: log
+# Adbhoney -- upstream input: /data/adbhoney/log/adbhoney.json
+- type: filestream
+  id: adbhoney
   paths:
     - /data/adbhoney/log/adbhoney.json
-  scan_frequency: 5s
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

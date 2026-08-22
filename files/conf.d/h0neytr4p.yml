@@ -1,0 +1,16 @@
+---
+# H0neytr4p -- upstream input: /data/h0neytr4p/log/log.json
+- type: filestream
+  id: h0neytr4p
+  paths:
+    - /data/h0neytr4p/log/log.json
+  prospector.scanner.check_interval: 5s
+  fields_under_root: true
+  encoding: utf-8
+  ignore_older: 3h
+  tags: ["h0neytr4p"]
+  fields:
+    t-pot_ip_ext: ${MY_EXTIP}
+    t-pot_ip_int: ${MY_INTIP}
+    t-pot_hostname: ${MY_HOSTNAME}
+    type: H0neytr4p

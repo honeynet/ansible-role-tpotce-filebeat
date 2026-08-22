@@ -1,8 +1,10 @@
 ---
-- type: log
+# CitrixHoneypot -- upstream input: /data/citrixhoneypot/log/server.log
+- type: filestream
+  id: citrixhoneypot
   paths:
-    - /data/citrixhoneypot/logs/server.log
-  scan_frequency: 5s
+    - /data/citrixhoneypot/log/server.log
+  prospector.scanner.check_interval: 5s
   fields_under_root: true
   encoding: utf-8
   ignore_older: 3h

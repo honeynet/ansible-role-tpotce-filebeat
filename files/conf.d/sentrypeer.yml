@@ -1,0 +1,16 @@
+---
+# Sentrypeer -- upstream input: /data/sentrypeer/log/sentrypeer.json
+- type: filestream
+  id: sentrypeer
+  paths:
+    - /data/sentrypeer/log/sentrypeer.json
+  prospector.scanner.check_interval: 5s
+  fields_under_root: true
+  encoding: utf-8
+  ignore_older: 3h
+  tags: ["sentrypeer"]
+  fields:
+    t-pot_ip_ext: ${MY_EXTIP}
+    t-pot_ip_int: ${MY_INTIP}
+    t-pot_hostname: ${MY_HOSTNAME}
+    type: Sentrypeer
