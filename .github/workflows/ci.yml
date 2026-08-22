@@ -42,11 +42,18 @@ jobs:
         run: ansible-lint
 
   molecule:
-    name: Molecule (${{ matrix.distro }})
+    name: Molecule (${{ matrix.scenario }}, ${{ matrix.distro }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        scenario: [default, kafka]
+        # `distro` must be a real matrix dimension, not just include entries.
+        # An include entry whose keys are all absent from the base matrix is
+        # merged into every combination rather than creating one, so listing
+        # the distros only under `include` collapsed the whole matrix down to
+        # the last entry.
+        distro: [debian12, debian13, ubuntu2404, rockylinux9, fedora42]
         include:
           - distro: debian12
             command: /lib/systemd/systemd
@@ -80,7 +87,7 @@ jobs:
         run: ansible-galaxy collection install -r requirements.yml
 
       - name: Run Molecule tests
-        run: molecule test
+        run: molecule test -s ${{ matrix.scenario }}
         env:
           PY_COLORS: '1'
           ANSIBLE_FORCE_COLOR: '1'

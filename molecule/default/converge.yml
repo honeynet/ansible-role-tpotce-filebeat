@@ -11,6 +11,8 @@
       - endlessh
       - heralding
       - suricata
-    logstash_servers: "logstash.example.org:5044"
+    logstash_servers:
+      - "logstash1.example.org:5044"
+      - "logstash2.example.org:5044"
   roles:
     - role: ansible-role-tpotce-filebeat

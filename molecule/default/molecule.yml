@@ -3,6 +3,8 @@
 # role does: it writes filebeat.yml and a conf.d file per honeypot. Filebeat
 # itself runs in a container started by honeynet/ansible-role-tpotce, so
 # nothing here needs a running filebeat.
+#
+# This scenario covers the logstash transport; `kafka` covers the other.
 dependency:
   name: galaxy
   options:

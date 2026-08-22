@@ -1,0 +1,66 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    filebeat_path: /opt/filebeat/etc
+    expected_honeypots:
+      - cowrie
+      - dionaea
+      - suricata
+
+  tasks:
+
+    - name: Read the generated filebeat.yml
+      ansible.builtin.slurp:
+        src: "{{ filebeat_path }}/filebeat.yml"
+      register: filebeat_raw
+
+    - name: Parse the generated filebeat.yml
+      ansible.builtin.set_fact:
+        filebeat_conf: "{{ filebeat_raw.content | b64decode | from_yaml }}"
+        kafka: "{{ (filebeat_raw.content | b64decode | from_yaml)['output.kafka'] }}"
+
+    - name: The logstash output is not rendered
+      ansible.builtin.assert:
+        that: "'output.logstash' not in filebeat_conf"
+        fail_msg: "output.logstash must not be rendered when filebeat_output is kafka"
+
+    - name: The broker list was rendered
+      ansible.builtin.assert:
+        that:
+          - kafka.enabled | bool
+          - "'kafka1.example.org:9092' in kafka.hosts"
+          - "'kafka2.example.org:9092' in kafka.hosts"
+        fail_msg: "output.kafka hosts are wrong: {{ kafka.hosts | default('unset') }}"
+
+    - name: Every selected honeypot has its own topic rule
+      ansible.builtin.assert:
+        that: rules | sort == expected | sort
+        fail_msg: "topic rules are {{ rules }}, expected {{ expected }}"
+      vars:
+        rules: "{{ kafka.topics | map(attribute='topic') | list }}"
+        expected: "{{ expected_honeypots | map('regex_replace', '^(.*)$', 'tpot-\\1') | list }}"
+
+    - name: Each topic rule selects on its honeypot tag
+      ansible.builtin.assert:
+        that: item['when.contains'].tags == item.topic | regex_replace('^tpot-', '')
+        fail_msg: "topic {{ item.topic }} does not select on its own tag"
+      loop: "{{ kafka.topics }}"
+      loop_control:
+        label: "{{ item.topic }}"
+
+    - name: A fallback topic catches unrouted events
+      ansible.builtin.assert:
+        that: kafka.topic == 'tpot-unrouted'
+        fail_msg: "no fallback topic configured, unrouted events would be dropped"
+
+    - name: SASL and TLS settings were rendered
+      ansible.builtin.assert:
+        that:
+          - kafka.username == 'honeynet'
+          - kafka['sasl.mechanism'] == 'SCRAM-SHA-512'
+          - kafka['ssl.enabled'] | bool
+          - "'/etc/pki/tls/certs/kafka-ca.crt' in kafka['ssl.certificate_authorities']"
+        fail_msg: "SASL/TLS settings are missing from output.kafka"

@@ -30,12 +30,18 @@
           - filebeat_conf['filebeat.config.inputs']['reload.enabled'] | bool
         fail_msg: "filebeat.config.inputs was not rendered"
 
-    - name: The logstash output is configured
+    - name: The logstash output is configured with both hosts
       ansible.builtin.assert:
         that:
-          - filebeat_conf.output.logstash.enabled | bool
-          - "'logstash.example.org:5044' in filebeat_conf.output.logstash.hosts"
+          - filebeat_conf['output.logstash'].enabled | bool
+          - "'logstash1.example.org:5044' in filebeat_conf['output.logstash'].hosts"
+          - "'logstash2.example.org:5044' in filebeat_conf['output.logstash'].hosts"
         fail_msg: "output.logstash is missing or incomplete"
+
+    - name: No kafka output leaks into the logstash transport
+      ansible.builtin.assert:
+        that: "'output.kafka' not in filebeat_conf"
+        fail_msg: "output.kafka must not be rendered when filebeat_output is logstash"
 
     - name: Exactly the selected honeypot inputs exist
       ansible.builtin.find:

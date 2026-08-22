@@ -1,0 +1,42 @@
+---
+# Same role, kafka transport. Kept as a separate scenario rather than a second
+# converge so a failure names which transport broke.
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/requirements.yml
+driver:
+  name: docker
+platforms:
+  - name: "filebeat-kafka-${MOLECULE_DISTRO_TAG:-debian13}"
+    image: "geerlingguy/docker-${MOLECULE_DISTRO:-debian13}-ansible:latest"
+    pre_build_image: true
+    command: ${MOLECULE_DOCKER_COMMAND:-""}
+    cgroupns_mode: host
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
+  config_options:
+    defaults:
+      callbacks_enabled: profile_tasks
+  inventory:
+    host_vars:
+      "filebeat-kafka-${MOLECULE_DISTRO_TAG:-debian13}":
+        ansible_python_interpreter: /usr/bin/python3
+        ansible_become: false
+verifier:
+  name: ansible
+scenario:
+  test_sequence:
+    - destroy
+    - dependency
+    - syntax
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

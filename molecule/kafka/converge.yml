@@ -1,0 +1,21 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    filebeat_output: kafka
+    filebeat_kafka_hosts:
+      - "kafka1.example.org:9092"
+      - "kafka2.example.org:9092"
+    filebeat_kafka_topic_prefix: "tpot-"
+    filebeat_kafka_username: honeynet
+    filebeat_kafka_password: hunter2
+    filebeat_kafka_ssl_enabled: true
+    filebeat_kafka_ssl_certificate_authorities:
+      - /etc/pki/tls/certs/kafka-ca.crt
+    honeypot_list:
+      - cowrie
+      - dionaea
+      - suricata
+  roles:
+    - role: ansible-role-tpotce-filebeat
