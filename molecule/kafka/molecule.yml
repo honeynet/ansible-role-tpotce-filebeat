@@ -8,9 +8,12 @@ dependency:
 driver:
   name: docker
 platforms:
+  # Dockerfile.j2 here is a symlink to the default scenario's, so both
+  # transports are exercised on an identically built container.
   - name: "filebeat-kafka-${MOLECULE_DISTRO_TAG:-debian13}"
-    image: "geerlingguy/docker-${MOLECULE_DISTRO:-debian13}-ansible:latest"
-    pre_build_image: true
+    image: "${MOLECULE_IMAGE:-geerlingguy/docker-debian13-ansible:latest}"
+    pre_build_image: false
+    dockerfile: Dockerfile.j2
     command: ${MOLECULE_DOCKER_COMMAND:-""}
     cgroupns_mode: host
     privileged: true
