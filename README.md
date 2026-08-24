@@ -122,8 +122,20 @@ molecule test -s kafka     # kafka transport
 ```
 
 Both scenarios render the configuration into a container and assert on the
-result; neither starts Filebeat. Set `MOLECULE_DISTRO` to test another
-platform, e.g. `MOLECULE_DISTRO=rockylinux9`.
+result; neither starts Filebeat.
+
+To test another platform from the CI matrix, set all three variables together
+-- the image is a full reference, not a distribution slug:
+
+```bash
+MOLECULE_IMAGE=almalinux:10 MOLECULE_DISTRO_TAG=almalinux10 \
+  MOLECULE_DOCKER_COMMAND=/usr/lib/systemd/systemd molecule test
+```
+
+CI runs both scenarios against the current release of each distribution
+[honeynet/ansible-role-tpotce](https://github.com/honeynet/ansible-role-tpotce)
+supports: debian13, ubuntu2604, almalinux10, rockylinux10, fedora44 and
+tumbleweed.
 
 ## Special Thanks
 

@@ -5,8 +5,8 @@ name: CI
   pull_request:
   push:
     branches:
-      - master
       - main
+      - master
   schedule:
     # Upstream's input section is the source of truth for the conf.d files, so
     # a weekly run surfaces honeypots added or renamed there.
@@ -23,12 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the codebase
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: 'ansible-role-tpotce-filebeat'
 
       - name: Set up Python 3
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -41,39 +41,61 @@ jobs:
       - name: Lint Ansible
         run: ansible-lint
 
+  # Same coverage as honeynet/ansible-role-tpotce, which deploys this role:
+  # the current release of each distribution T-Pot supports, and nothing
+  # older. Upstream's installer asserts the distribution version and refuses
+  # anything else, so an older release is not a configuration this role can
+  # ever be deployed on.
+  #
+  # geerlingguy publishes an Ansible ready image for Debian, Ubuntu, Rocky and
+  # Fedora. AlmaLinux and openSUSE Tumbleweed have none, so they start from the
+  # distribution's own image and molecule/*/Dockerfile.j2 adds systemd, python3
+  # and sudo. RHEL and Raspbian have no usable public image at all.
+  #
+  # Both transports run on every platform: `distro` and `scenario` are real
+  # matrix dimensions, so the two multiply out to twelve jobs. Keep them that
+  # way -- an `include` entry whose keys are all absent from the base matrix is
+  # merged into every combination rather than creating one, which silently
+  # collapses the matrix instead of failing.
   molecule:
     name: Molecule (${{ matrix.scenario }}, ${{ matrix.distro }})
     runs-on: ubuntu-latest
+    # Twelve containers is a lot of runner time to spend on a branch that does
+    # not even lint, and a lint failure is the fastest thing to fix.
+    needs: lint
     strategy:
       fail-fast: false
       matrix:
         scenario: [default, kafka]
-        # `distro` must be a real matrix dimension, not just include entries.
-        # An include entry whose keys are all absent from the base matrix is
-        # merged into every combination rather than creating one, so listing
-        # the distros only under `include` collapsed the whole matrix down to
-        # the last entry.
-        distro: [debian12, debian13, ubuntu2404, rockylinux9, fedora42]
+        distro: [debian13, ubuntu2604, almalinux10, rockylinux10, fedora44, tumbleweed]
         include:
-          - distro: debian12
-            command: /lib/systemd/systemd
           - distro: debian13
+            image: geerlingguy/docker-debian13-ansible:latest
             command: /lib/systemd/systemd
-          - distro: ubuntu2404
+          - distro: ubuntu2604
+            image: geerlingguy/docker-ubuntu2604-ansible:latest
             command: /lib/systemd/systemd
-          - distro: rockylinux9
+          - distro: almalinux10
+            image: almalinux:10
             command: /usr/lib/systemd/systemd
-          - distro: fedora42
+          - distro: rockylinux10
+            image: geerlingguy/docker-rockylinux10-ansible:latest
+            command: /usr/lib/systemd/systemd
+          - distro: fedora44
+            image: geerlingguy/docker-fedora44-ansible:latest
+            command: /usr/lib/systemd/systemd
+          - distro: tumbleweed
+            image: opensuse/tumbleweed:latest
             command: /usr/lib/systemd/systemd
 
     steps:
       - name: Check out the codebase
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: 'ansible-role-tpotce-filebeat'
 
       - name: Set up Python 3
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -91,6 +113,6 @@ jobs:
         env:
           PY_COLORS: '1'
           ANSIBLE_FORCE_COLOR: '1'
-          MOLECULE_DISTRO: ${{ matrix.distro }}
+          MOLECULE_IMAGE: ${{ matrix.image }}
           MOLECULE_DISTRO_TAG: ${{ matrix.distro }}
           MOLECULE_DOCKER_COMMAND: ${{ matrix.command }}
