@@ -6,7 +6,6 @@ name: CI
   push:
     branches:
       - main
-      - master
   schedule:
     # Upstream's input section is the source of truth for the conf.d files, so
     # a weekly run surfaces honeypots added or renamed there.
